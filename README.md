@@ -388,7 +388,7 @@ All refunds are issued by the administrator in the payment gateway's dashboard
 - `api/cron-expire-orders.js` (daily Vercel cron) cancels unpaid orders older than 2 hours and purges old COD counters.
 - With OTP on, COD requires a signed-in account whose verified phone matches the order phone.
 
-## Razorpay retirement (what to know)
+## CashFree retirement (what to know)
 Razorpay code, endpoints, SDK, CSP hosts and env vars were removed. Things that
 still reference it **on purpose**, for orders paid before the switch:
 - invoices still show a Razorpay payment reference (`razorpayPaymentId`);
