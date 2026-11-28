@@ -1,0 +1,70 @@
+rules_version = '2';
+
+// Deploy these in the Firebase Console:
+// Storage -> Rules (this is a SEPARATE screen from Firestore's Rules tab —
+// easy to paste into the wrong one by mistake).
+//
+// Admin status is verified the same way as in firestore.rules: by reading
+// the requester's own /users/{uid} Firestore document and checking
+// role == "admin". A user can never write their own role (see
+// firestore.rules), so this can't be forged from the client.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /book-covers/{fileName} {
+      // Cover images are public — every visitor needs to see them.
+      allow read: if true;
+
+      function isAdmin() {
+        return request.auth != null
+          && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+          && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      }
+
+      // create/update (a new upload, or replacing an existing cover) is
+      // where `request.resource` actually exists and carries the
+      // INCOMING file's size/type — so that's where those checks belong.
+      //
+      // MIME type isn't proof of file contents (a renamed/relabeled file
+      // can claim to be image/jpeg), so this is paired with the same
+      // checks the app already does client-side before upload, and is a
+      // baseline rather than the only line of defense. GIF is dropped from
+      // the allowed set below — book covers never need to be animated, and
+      // it's one less format-specific parser surface to worry about.
+      // Per-dimension enforcement isn't practical from a security rule
+      // alone (rules can't decode image bytes); if that level of
+      // validation is needed later, add a Cloud Function/Storage trigger
+      // that inspects and re-processes the upload after it lands.
+      //
+      // Beyond size + declared type, the object NAME must be a plain filename
+      // and its extension must agree with the declared type (an "evil.html"
+      // labelled image/png, or a .png labelled image/jpeg, is refused). The
+      // app builds names as `<timestamp>-<sanitized original name>` (see
+      // src/services/storage.js), so legitimate uploads always satisfy this.
+      function hasSafeName() {
+        return fileName.matches('[A-Za-z0-9._-]{1,200}');
+      }
+
+      function extensionMatchesType() {
+        return (request.resource.contentType == 'image/jpeg' && fileName.lower().matches('.*\\.(jpg|jpeg)'))
+            || (request.resource.contentType == 'image/png'  && fileName.lower().matches('.*\\.png'))
+            || (request.resource.contentType == 'image/webp' && fileName.lower().matches('.*\\.webp'));
+      }
+
+      allow create, update: if isAdmin()
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/(jpeg|png|webp)')
+                   && hasSafeName()
+                   && extensionMatchesType();
+
+      // Delete is its own rule, deliberately WITHOUT any request.resource
+      // check: on a delete operation request.resource is null (there is no
+      // incoming file), so a single combined "write" rule that always
+      // references request.resource.size/contentType evaluates to false
+      // for every delete — including an admin's — silently breaking cover
+      // removal while looking like a permissions error. Splitting delete
+      // out, gated on isAdmin() alone, fixes that without loosening who's
+      // allowed to delete.
+      allow delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,24 @@
+# dependencies / build output
+node_modules
+dist
+
+# environment files and secrets — NEVER commit real values
+.env
+.env.*
+!.env.example
+.vercel
+
+# service-account / key material
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+*.p12
+
+# Firebase emulator / CLI artifacts and logs
+*.log
+.firebase/
+
+# OS / editor
+.DS_Store
