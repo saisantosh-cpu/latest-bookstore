@@ -391,13 +391,12 @@ All refunds are issued by the administrator in the payment gateway's dashboard
 ## CashFree retirement (what to know)
 Razorpay code, endpoints, SDK, CSP hosts and env vars were removed. Things that
 still reference it **on purpose**, for orders paid before the switch:
-- invoices still show a Razorpay payment reference (`razorpayPaymentId`);
+- invoices still show a Razorpay payment reference (`cashfreeid`);
 - cancelling such an order restocks it and records a refund obligation with
-  gateway `razorpay`; you refund it from the Razorpay dashboard and record it in
+  gateway `cashfree`; you refund it from the Razorpay dashboard and record it in
   Admin → Refunds (keep that account until the last refundable order has
   settled). No Razorpay API is ever called;
 - any Razorpay payment that was still in flight at the switch is no longer
   confirmed automatically — check the Razorpay dashboard for captured payments
   without a matching order and refund them.
-Remove `VITE_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and
-`RAZORPAY_WEBHOOK_SECRET` from Vercel, and the webhook from the Razorpay dashboard.
+
